@@ -1,0 +1,3 @@
+JS-Datei ins bestehende GitHub-Repository laden. STRATO-Headcode ersetzen:
+<script src="https://cdn.jsdelivr.net/gh/alextabert1502-ship-it/moltenloop-site@main/moltenloop-v12-favicon.js"></script>
+Die Icons sind bereits eingebettet. Separate Icon-Dateien optional.
