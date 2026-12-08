@@ -1,8 +1,8 @@
-/* MoltenLoop V14.1 – uses the existing V12 design; no duplicate inquiry form. */
+/* MoltenLoop V14.2 – uses the existing V12 design; no duplicate inquiry form. */
 (() => {
   'use strict';
   const base = 'https://kalkulator.moltenloop.de/';
-  const original = 'https://cdn.jsdelivr.net/gh/alextabert1502-ship-it/moltenloop-site@main/moltenloop-v12-favicon.js';
+  const original = 'https://cdn.jsdelivr.net/gh/alextabert1502-ship-it/moltenloop-site@a795d30/moltenloop-v12-favicon.js';
   const extract = source => {
     const match = source.match(/\bhtml\s*=\s*("(?:\\[\s\S]|[^"\\])*")/);
     if (!match) throw new Error('V12 HTML not found');
@@ -76,6 +76,39 @@
     if(consent) consent.textContent='Notwendige Funktionen: Website und Live-Status.';
     const footer=doc.querySelector('footer .wrap')||doc.querySelector('footer');
     if(footer) for(const [name,path] of [['Bestellbedingungen','bestellbedingungen.html'],['Widerrufsbelehrung','widerruf.html'],['Vertrag widerrufen','vertrag-widerrufen.html']]){const a=doc.createElement('a');a.href=base+path;a.textContent=name;footer.append(a);}
+    // Compact footer: preserve the original legal details and consent handlers/IDs.
+    const foot = doc.querySelector('footer');
+    const wrap = foot?.querySelector('.wrap');
+    if (foot && wrap) {
+      foot.id = 'ml-clean-footer';
+      const brand = doc.createElement('div'); brand.className = 'ml-footer-brand';
+      const nav = doc.createElement('nav'); nav.className = 'ml-footer-nav'; nav.setAttribute('aria-label','Rechtliches und Einstellungen');
+      for (const child of [...wrap.children]) {
+        if (child.tagName === 'SPAN' || (child.tagName === 'A' && child.getAttribute('href')?.startsWith('mailto:'))) brand.append(child);
+        else nav.append(child);
+      }
+      wrap.append(brand,nav);
+      const legal = doc.createElement('div'); legal.className = 'ml-footer-legal';
+      for (const id of ['impressum','ml-privacy']) {
+        const section = doc.getElementById(id);
+        if (section && section !== foot && !section.contains(foot)) legal.append(section);
+      }
+      foot.prepend(legal);
+      const css = doc.createElement('style'); css.textContent = `
+        #ml-clean-footer {padding: 0 !important; border-top: 1px solid #29342e; background: #080b09;}
+        #ml-clean-footer > .wrap {display:grid !important; grid-template-columns:minmax(180px,1fr) minmax(0,2fr); align-items:center; gap:24px 48px; padding:32px 0 !important;}
+        #ml-clean-footer .ml-footer-brand {display:flex; flex-direction:column; gap:7px; font-size:12px;}
+        #ml-clean-footer .ml-footer-brand > span:first-child {font-weight:600; color:#e4e9e5;}
+        #ml-clean-footer .ml-footer-nav {display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:12px 22px; font-size:12px;}
+        #ml-clean-footer .ml-footer-nav a, #ml-clean-footer .ml-footer-nav button {font:inherit !important; color:#b5c1b9 !important; background:transparent !important; border:0 !important; padding:0 !important; margin:0 !important; min-height:0 !important; text-decoration:none; cursor:pointer;}
+        #ml-clean-footer .ml-footer-nav a:hover, #ml-clean-footer .ml-footer-nav button:hover {color:#fff !important; text-decoration:underline;}
+        #ml-clean-footer .ml-footer-nav :focus-visible {outline:2px solid #9bc7a8; outline-offset:4px;}
+        #ml-clean-footer .ml-footer-legal > section {max-width:1300px; margin:0 auto !important; padding:24px 4vw !important; border:0 !important;}
+        #ml-clean-footer .ml-footer-legal > section:not(:has(details[open])) {display:none !important;}
+        @media(max-width:760px){#ml-clean-footer > .wrap {grid-template-columns:1fr; gap:22px; padding:24px 0 !important;} #ml-clean-footer .ml-footer-nav {justify-content:flex-start; gap:14px 20px;}}
+      `;
+      doc.head.append(css);
+    }
     return '<!doctype html>\n'+doc.documentElement.outerHTML;
   }
   async function mount(){
@@ -85,7 +118,7 @@
       const html=update(extract(await response.text()));
       document.open();document.write(html);document.close();
     } catch(error) {
-      console.error('MoltenLoop V14.1:',error);
+      console.error('MoltenLoop V14.2:',error);
       const a=document.createElement('a');a.href=base;a.textContent='MoltenLoop – Kundenkalkulator öffnen';
       a.style.cssText='display:block;background:#111;color:#fff;padding:20px;text-align:center;font:600 16px system-ui';
       document.body.prepend(a);
