@@ -1,4 +1,4 @@
-/* MoltenLoop V14.3 – uses the existing V12 design; no duplicate inquiry form. */
+/* MoltenLoop V14.4 – uses the existing V12 design; no duplicate inquiry form. */
 (() => {
   'use strict';
   const base = 'https://kalkulator.moltenloop.de/';
@@ -137,6 +137,40 @@
       .rq .btn {cursor:pointer !important;}
       .badge:not(a):not(button), .pill:not(a):not(button), .chip:not(a):not(button), .tag:not(a):not(button) {cursor:default !important; box-shadow:none !important; transform:none !important;}
     `; doc.head.append(plain);
+
+    // Mobile Twitch fallback; leave existing consent and desktop player untouched.
+    const twitchFix = doc.createElement('script');
+    twitchFix.textContent = `(${function(){
+      const narrow = window.matchMedia('(max-width: 600px)');
+      const links = [...document.querySelectorAll('a[href]')];
+      const channelLink = links.find(a => /^https?:\/\/(www\.)?twitch\.tv\/[a-z0-9_]+\/?(?:[?#].*)?$/i.test(a.href));
+      const channelUrl = channelLink ? channelLink.href : 'https://www.twitch.tv/LXonAIRs';
+      const isPlayer = f => /(?:player|embed)\.twitch\.tv/i.test(f.getAttribute('src') || f.getAttribute('data-src') || '');
+      function refresh(){
+        const frames = [...document.querySelectorAll('iframe')].filter(isPlayer);
+        let fallback = document.getElementById('ml-twitch-mobile-fallback');
+        if(!fallback){
+          const anchor = frames[0] || channelLink;
+          const section = anchor?.closest('section') || [...document.querySelectorAll('section')].find(x => /twitch|livestream/i.test(x.querySelector('h2,h3')?.textContent || ''));
+          if(!anchor && !section)return;
+          fallback = document.createElement('div'); fallback.id='ml-twitch-mobile-fallback';
+          fallback.style.cssText='margin:16px 0;line-height:1.6';
+          const a = document.createElement('a'); a.className='btn alt'; a.href=channelUrl; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='Livestream auf Twitch ansehen ↗';
+          const note = document.createElement('p'); note.style.cssText='font-size:13px;margin:8px 0;color:inherit;opacity:.85'; note.textContent='Auf kleinen Bildschirmen öffnet sich der Stream direkt bei Twitch.';
+          fallback.append(a,note);
+          if(section)section.append(fallback); else anchor.after(fallback);
+        }
+        fallback.hidden=!narrow.matches;
+        if(narrow.matches) for(const frame of frames){
+          // Never leave an undersized Twitch player running invisibly.
+          frame.remove();
+        }
+      }
+      const start=()=>{refresh();new MutationObserver(refresh).observe(document.body,{childList:true,subtree:true});};
+      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+      narrow.addEventListener?.('change',()=>location.reload());
+    }.toString()})();`;
+    doc.body.append(twitchFix);
     return '<!doctype html>\n'+doc.documentElement.outerHTML;
   }
   async function mount(){
@@ -146,7 +180,7 @@
       const html=update(extract(await response.text()));
       document.open();document.write(html);document.close();
     } catch(error) {
-      console.error('MoltenLoop V14.3:',error);
+      console.error('MoltenLoop V14.4:',error);
       const a=document.createElement('a');a.href=base;a.textContent='MoltenLoop – Kundenkalkulator öffnen';
       a.style.cssText='display:block;background:#111;color:#fff;padding:20px;text-align:center;font:600 16px system-ui';
       document.body.prepend(a);
