@@ -1,4 +1,4 @@
-/* MoltenLoop V14 – uses the existing V12 design; no duplicate inquiry form. */
+/* MoltenLoop V14.1 – uses the existing V12 design; no duplicate inquiry form. */
 (() => {
   'use strict';
   const base = 'https://kalkulator.moltenloop.de/';
@@ -50,18 +50,11 @@
     }
     // One clear route for first-time customers; MakerWorld is an external model catalogue.
     panel.innerHTML = '<div class="eyebrow">PrintCalc / Anfrage &amp; Bestellung</div><h3>Dein Wunschmodell in drei Schritten.</h3><ol style="padding-left:1.4em;line-height:1.7"><li>Entdecke 3D-Modelle auf MakerWorld und öffne dein Wunschmodell.</li><li>Kopiere die Adresse der Modellseite aus deinem Browser.</li><li>Füge den Link in unseren Kalkulator ein, wähle Farbe und Stückzahl und sende deine Anfrage.</li></ol><div style="display:flex;flex-wrap:wrap;gap:12px"><a class="btn alt" href="https://makerworld.com/de" target="_blank" rel="noopener noreferrer">1. Modellkatalog öffnen ↗</a><a class="btn" href="'+base+'">2. Zum Kalkulator ↗</a></div><p class="rq-small">MakerWorld ist eine externe Plattform. Ob ein Modell gedruckt und verkauft werden darf, prüfen wir bei deiner Anfrage. Du erhältst nach unserer Prüfung den endgültigen Preis.</p><a class="btn alt" href="mailto:service@moltenloop.de">Allgemeine Fragen per E-Mail</a>';
-    if(cp) cp.textContent='Noch kein Modell? Durchstöbere den Modellkatalog auf MakerWorld. Kopiere anschließend den Link deines Wunschmodells in den Kalkulator.';
-    const catalogue = doc.createElement('a'); catalogue.className='btn alt'; catalogue.href='https://makerworld.com/de'; catalogue.target='_blank'; catalogue.rel='noopener noreferrer'; catalogue.textContent='Modellkatalog entdecken ↗';
-    const calcButton = calc.querySelector('a[href="'+base+'"]'); if(calcButton) calcButton.before(catalogue); else if(cp) cp.after(catalogue);
-    // Remove redundant pricing section only when identified by its heading and distinct from the main entry.
-    for(const heading of doc.querySelectorAll('h2,h3')) {
-      if(/^was kostet ein druck[?]?$/i.test(heading.textContent.trim())) {
-        const section=heading.closest('section');
-        if(section && section!==contact && section!==calc && !section.contains(contact) && !section.contains(calc)) {
-          const id=section.id; section.remove(); if(id) for(const a of doc.querySelectorAll('a[href]')) if(a.getAttribute('href')==='#'+id) a.setAttribute('href','#kontakt');
-        }
-      }
-    }
+    // Keep only the customer entry in #kontakt; remove the duplicate pricing block.
+    if (!calc.contains(contact) && !contact.contains(calc)) {
+      calc.remove();
+      for (const a of doc.querySelectorAll('a[href="#kalkulator"]')) a.setAttribute('href','#kontakt');
+    } else { throw new Error('Unexpected nested calculator sections'); }
     // Preserve the main site's privacy/consent controls and replace obsolete form-specific descriptions.
     const privacy = doc.querySelector('#ml-privacy-details');
     if (privacy) {
@@ -92,7 +85,7 @@
       const html=update(extract(await response.text()));
       document.open();document.write(html);document.close();
     } catch(error) {
-      console.error('MoltenLoop V14:',error);
+      console.error('MoltenLoop V14.1:',error);
       const a=document.createElement('a');a.href=base;a.textContent='MoltenLoop – Kundenkalkulator öffnen';
       a.style.cssText='display:block;background:#111;color:#fff;padding:20px;text-align:center;font:600 16px system-ui';
       document.body.prepend(a);
