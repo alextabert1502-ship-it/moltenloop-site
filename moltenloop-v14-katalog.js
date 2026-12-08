@@ -1,4 +1,4 @@
-/* MoltenLoop V14.2 – uses the existing V12 design; no duplicate inquiry form. */
+/* MoltenLoop V14.3 – uses the existing V12 design; no duplicate inquiry form. */
 (() => {
   'use strict';
   const base = 'https://kalkulator.moltenloop.de/';
@@ -109,6 +109,34 @@
       `;
       doc.head.append(css);
     }
+    // Remove the misleading, non-clickable product catalogue entirely.
+    const names = new Set(['home & living','everyday objects','custom prints']);
+    const headings = [...doc.querySelectorAll('h2,h3,h4,h5,strong')].filter(e => names.has(e.textContent.trim().toLowerCase()));
+    const sections = new Set(headings.map(e => e.closest('section')).filter(e => e && e !== contact && !e.contains(contact)));
+    for (const section of sections) {
+      const count = headings.filter(e => section.contains(e)).length;
+      if (count >= 2 || section.id === 'produkte') {
+        const id = section.id;
+        if(id) for(const a of doc.querySelectorAll('a[href]')) if(a.getAttribute('href') === '#'+id) { a.href='https://makerworld.com/de'; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='Modellkatalog'; }
+        section.remove();
+      }
+    }
+    for(const heading of headings) {
+      if(!heading.isConnected) continue;
+      let card=heading.closest('article,.card,.product-card,.category-card');
+      if(!card) {card=heading.parentElement; while(card.parentElement && !card.querySelector('svg,img') && card.parentElement.querySelectorAll('h2,h3,h4,h5').length <= 1) card=card.parentElement;}
+      if(card && card !== doc.body && card !== contact && !card.contains(contact)) card.remove();
+    }
+    for(const a of doc.querySelectorAll('a[href]')) {
+      if(a.textContent.trim().toLowerCase()==='produkte') {a.href='https://makerworld.com/de';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Modellkatalog';}
+    }
+    const plain = doc.createElement('style'); plain.textContent = `
+      .rq {background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; cursor:default !important;}
+      .rq:hover {transform:none !important; box-shadow:none !important;}
+      .rq ol {margin:16px 0 24px;}
+      .rq .btn {cursor:pointer !important;}
+      .badge:not(a):not(button), .pill:not(a):not(button), .chip:not(a):not(button), .tag:not(a):not(button) {cursor:default !important; box-shadow:none !important; transform:none !important;}
+    `; doc.head.append(plain);
     return '<!doctype html>\n'+doc.documentElement.outerHTML;
   }
   async function mount(){
@@ -118,7 +146,7 @@
       const html=update(extract(await response.text()));
       document.open();document.write(html);document.close();
     } catch(error) {
-      console.error('MoltenLoop V14.2:',error);
+      console.error('MoltenLoop V14.3:',error);
       const a=document.createElement('a');a.href=base;a.textContent='MoltenLoop – Kundenkalkulator öffnen';
       a.style.cssText='display:block;background:#111;color:#fff;padding:20px;text-align:center;font:600 16px system-ui';
       document.body.prepend(a);
